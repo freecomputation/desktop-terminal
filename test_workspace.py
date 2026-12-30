@@ -1,7 +1,7 @@
 """Offline regression tests. No display, command execution or actual readings."""
 
 import unittest
-from shell_workspace import launcher_items, panel_states
+from shell_workspace import ACCENT, INK, PAPER, THEMES, ansi_colors, launcher_items, panel_states
 from shell_workspace import Activity, SAMPLES, SLOTS, Readings, Sessions, battery_percent, desktop_theme
 from shell_workspace import busy_percent, cpu_ticks, memory_mib, tick_marks
 
@@ -15,6 +15,17 @@ def shell():
 
 
 class SessionTests(unittest.TestCase):
+    def test_terminal_palettes_supply_sixteen_colors_for_each_mode(self):
+        for name in THEMES:
+            colors = ansi_colors(name)
+            self.assertEqual(len(colors), 16)
+            self.assertEqual(colors[4], ACCENT[name])
+            self.assertNotEqual(INK[name], PAPER[name])
+            for code in colors:
+                self.assertEqual(code[0], '#')
+                self.assertEqual(len(code), 7)
+                self.assertGreaterEqual(int(code[1:], 16), 0)
+
     def test_launcher_blocks_pty_input_and_cancels_on_loss_of_focus(self):
         state = shell()
         state.launching = True

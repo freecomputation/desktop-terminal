@@ -2,6 +2,8 @@
 
 A keyboard-driven workspace for [Trinity GNU/Linux](https://github.com/freecomputation/trinity) on MATE and X11. Bash opens with the wallpaper. Programs and panels stay above the terminal. Three independent shells share a single keyboard. Two can be visible together.
 
+![Trinity’s dusk background with an observatory among the ridges](docs/observatory.svg)
+
 ## Run the preview
 
 Use an ordinary desktop account. The preview uses Python 3, Bash, GTK 3 and VTE. On Trisquel the introspection packages are `python3-gi`, `gir1.2-gtk-3.0` and `gir1.2-vte-2.91`. The [landscape](terminal_core/landscape.py) and the instruments use the system SVG loader. The scene is constructed locally when the size or palette changes.
@@ -56,7 +58,8 @@ There is no command recorder, remote service or global keyboard grab. Each VTE r
 
 ## Test
 
-Run `make check` for the offline suite. In a disposable MATE session, `make check-ui` constructs the native widgets and tests the palettes and drawings without opening a shell. Check startup, click to reconnect, split and switch, search, focus loss, exit, the three palettes, Show Desktop and monitor resizing with the actual window manager.
+Run `make check` for the offline suite. Regenerate the illustration with
+`python3 -B terminal_core/landscape.py > docs/observatory.svg` when the drawing changes. In a disposable MATE session, `make check-ui` constructs the native widgets and tests the palettes and drawings without opening a shell. Check startup, click to reconnect, split and switch, search, focus loss, exit, the three palettes, Show Desktop and monitor resizing with the actual window manager.
 
 The [license](LICENSE) is GNU AGPL v3. Keep transcripts, private settings and machine reports out of the repository.
 
