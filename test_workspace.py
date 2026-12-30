@@ -1,7 +1,7 @@
 """Offline regression tests. No display, command execution or actual readings."""
 
 import unittest
-from shell_workspace import SAMPLES, SLOTS, Readings, Sessions, battery_percent
+from shell_workspace import Activity, SAMPLES, SLOTS, Readings, Sessions, battery_percent, desktop_theme
 from shell_workspace import busy_percent, cpu_ticks, memory_mib, tick_marks
 
 
@@ -14,6 +14,27 @@ def shell():
 
 
 class SessionTests(unittest.TestCase):
+    def test_login_prepares_one_pty_and_waits_for_focus(self):
+        state = Sessions()
+        self.assertTrue(state.engage(0))
+        self.assertFalse(state.engage(0))
+        self.assertTrue(state.exposed)
+        state.started(0)
+        self.assertFalse(state.accepts(0))
+        state.focus(True)
+        self.assertTrue(state.accepts(0))
+        state.focus(False)
+        state.focus(True)
+        self.assertFalse(state.accepts(0))
+        self.assertTrue(state.engage(2))
+        self.assertFalse(state.accepts(0))
+
+    def test_theme_comes_from_known_profiles(self):
+        self.assertEqual(desktop_theme('Trinity-white-ab123'), 'white')
+        self.assertEqual(desktop_theme('Trinity-blue'), 'blue')
+        self.assertEqual(desktop_theme('Other-blue'), 'black')
+        self.assertEqual(desktop_theme('Trinity'), 'black')
+
     def test_focus_alone_never_starts_or_reconnects(self):
         state = Sessions()
         self.assertFalse(state.enter())
@@ -101,6 +122,21 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(state.panes, [2])
         self.assertEqual(state.slots, ['running'] * SLOTS)
 
+    def test_branch_never_replaces_a_busy_slot(self):
+        state = shell()
+        self.assertTrue(state.branch())
+        self.assertEqual(state.panes, [0, 1])
+        self.assertFalse(state.branch())
+        state.started(1)
+        self.assertTrue(state.branch())
+        state.started(2)
+        self.assertFalse(state.branch())
+        self.assertEqual(state.slots, ['running', 'running', 'running'])
+        self.assertTrue(state.accepts(2))
+        state.ended(1)
+        self.assertTrue(state.branch())
+        self.assertEqual(state.panes, [2, 1])
+
     def test_split_reuses_a_running_shell(self):
         state = shell()
         state.enter(2)
@@ -171,6 +207,22 @@ class SessionTests(unittest.TestCase):
         readings.sample('', '', '')
         readings.sample('cpu 1 1 1 1 1 1 1 1', '', '')
         self.assertEqual(readings.history[-2:], [None, None])
+
+    def test_activity_records_bits_and_skips_seen_shells(self):
+        activity = Activity()
+        activity.changed(0, True)
+        activity.changed(2, False)
+        activity.changed(2, False)
+        activity.sample()
+        self.assertEqual(activity.history, [5])
+        self.assertEqual(activity.next(0), 2)
+        activity.seen(2)
+        self.assertIsNone(activity.next(0))
+        for _ in range(SAMPLES):
+            activity.sample()
+        self.assertEqual(activity.history, [0] * SAMPLES)
+        activity.sample(True)
+        self.assertEqual(activity.history, [0])
 
     def test_ruler_uses_terminal_cells(self):
         self.assertEqual(list(tick_marks(50, 0)), [])

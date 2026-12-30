@@ -1,6 +1,6 @@
 # desktop-terminal
 
-A terminal wallpaper for [Trinity GNU/Linux](https://github.com/freecomputation/trinity) on MATE and X11. Click the open desktop once to work in Bash. Programs and panels stay above the terminal. Three independent shells share a single keyboard. Two can be visible together.
+A terminal wallpaper for [Trinity GNU/Linux](https://github.com/freecomputation/trinity) on MATE and X11. Bash opens with the wallpaper. Programs and panels stay above the terminal. Three independent shells share a single keyboard. Two can be visible together.
 
 ## Run the preview
 
@@ -13,7 +13,7 @@ Use an ordinary desktop account. The preview uses Python 3, Bash, GTK 3 and VTE.
 
 White on black is the default. Use `./desktop-terminal --theme white` for black on white or `./desktop-terminal --theme blue` for white on blue. Running the command again changes the existing wallpaper. The palette lasts for this process.
 
-The [desktop window](https://docs.gtk.org/gdk3/enum.WindowTypeHint.html) follows the primary monitor’s work area across MATE workspaces. It can cover Caja icons. It leaves the saved background, login programs, panels and shortcuts alone. No shell starts on focus or at login. A click on the empty surface starts `/bin/bash -i` in your home directory. Your normal startup files, permissions and history settings apply. Commands can change real files.
+The [desktop window](https://docs.gtk.org/gdk3/enum.WindowTypeHint.html) follows the primary monitor’s work area across MATE workspaces. It can cover Caja icons. The standalone command leaves the saved background, login programs, panels and shortcuts alone. Trinity's workstation package also starts the wallpaper at MATE login. A new surface opens one interactive Bash in your home directory. It only accepts typing when focused. The [startup file](terminal_core/desktop.bash) loads your normal Bash settings and adds the time and working directory to the prompt. Set `TRINITY_PROMPT=native` to keep your own prompt. Your normal permissions and history settings apply. Commands can change real files.
 
 ## Work at the keyboard
 
@@ -22,6 +22,9 @@ Hold **Ctrl+Shift** with a key below while the desktop has focus. Ordinary Ctrl+
 | Key | Action |
 | --- | --- |
 | 1, 2, 3 | Connect to a shell. Start it if needed. |
+| Enter | Branch into a free shell at the working directory of the current Bash process. Existing jobs keep running. |
+| I | Toggle the activity timeline. |
+| Tab | Jump to a shell marked `!` for unseen display changes. |
 | S | Split the workspace or return to one pane. The other shell keeps running. |
 | F | Find literal text in the selected terminal. Enter searches backward, Shift+Enter forward and Escape returns to Bash. |
 | C, V | Copy the selection or paste through VTE. |
@@ -35,15 +38,19 @@ The short white or black stroke identifies the input pane. Click the other pane 
 
 Losing focus [disables input](https://gnome.pages.gitlab.gnome.org/vte/gtk3/method.Terminal.set_input_enabled.html) and covers output by default. Click again to reconnect. Lock the desktop when leaving the computer. Use `exit` in each shell to end it. After all shells exit, the wallpaper remains. To return to Caja, use Ctrl+Shift+Q on the empty desktop or run `./desktop-terminal --stop` from another terminal. Both refuse to interrupt a shell.
 
+## Connect to the desktop
+
+In a Trinity installation the `desk` shell function connects to the panel hub. Try `desk --plan files + write` for a preview, then `desk files + write` to open your current folder and writing tools. `desk -` restores windows set aside by the hub. Window reuse and return require Wnck. A pre-existing command named `desk` takes priority. Standalone Bash remains usable without the hub.
+
 ## Read the desktop
 
-The header shows the running kernel, architecture, CPU use, estimated used and total memory, and battery charge when available. The idle trace keeps 60 aggregate CPU readings at two-second intervals. Missing samples leave gaps. Readings come from local [kernel counters](https://docs.kernel.org/filesystems/proc.html) and battery capacity. Sampling pauses when the display reports the surface fully obscured. The center drawing follows the [freecomputation mark](https://github.com/freecomputation/freecomputation.org/blob/main/mark.svg).
+The header shows the running kernel, architecture, CPU use, estimated used and total memory, and battery charge when available. The timeline aligns 60 aggregate CPU readings with the three terminals. Each two-second interval holds one bit per terminal for display changes. Commands, output, titles and keystrokes are never sampled by the timeline. Missing samples leave gaps. Readings come from local [kernel counters](https://docs.kernel.org/filesystems/proc.html) and battery capacity. Sampling pauses when the display reports the surface fully obscured. The center drawing follows the [freecomputation mark](https://github.com/freecomputation/freecomputation.org/blob/main/mark.svg).
 
 There is no command recorder, remote service or global keyboard grab. Each VTE retains up to 3,000 scrollback lines. Use Trinity’s [system-console](https://github.com/freecomputation/trinity/blob/main/docs/system-console.md) for simulation and detailed inspection.
 
 ## Test
 
-Run `make check` for the offline suite. In a disposable MATE session, `make check-ui` constructs the native widgets and tests the palettes and drawings without opening a shell. Check single-click activation, split and switch, search, focus loss, exit, the three palettes, Show Desktop and monitor resizing with the actual window manager.
+Run `make check` for the offline suite. In a disposable MATE session, `make check-ui` constructs the native widgets and tests the palettes and drawings without opening a shell. Check startup, click to reconnect, split and switch, search, focus loss, exit, the three palettes, Show Desktop and monitor resizing with the actual window manager.
 
 The [license](LICENSE) is GNU AGPL v3. Keep transcripts, private settings and machine reports out of the repository.
 
