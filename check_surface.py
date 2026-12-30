@@ -6,7 +6,8 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'terminal_core'))
 
-from desktop_surface import Gdk, Gio, Gtk, Surface, THEMES, Vte, instrument, mark, plot, rule, vector
+from desktop_surface import Gdk, Gio, Gtk, Surface, THEMES, Vte, instrument, plot, rule, vector
+from landscape import landscape
 
 
 def main():
@@ -29,7 +30,17 @@ def main():
             surface.readings.battery = 100
             picture = vector(220, 220, '#d2dce5', instrument(theme, surface.readings))
             assert picture.get_width() == 220
-        for w, h, drawing in [(192, 192, mark()), (1240, 9, rule(1240, 9, True)),
+            sky = vector(1280, 800, '#ffffff', landscape(theme, 1280, 800))
+            assert (sky.get_width(), sky.get_height()) == (1280, 800)
+        assert not surface.telemetry
+        surface.state.focus(True)
+        surface.toggle_launcher()
+        assert surface.drawer.get_visible()
+        surface.query.set_text('branch here')
+        assert surface.picks.get_selected_row().choice == (0, 'branch')
+        surface.toggle_launcher()
+        assert not surface.drawer.get_visible()
+        for w, h, drawing in [(1240, 9, rule(1240, 9, True)),
                               (1240, 64, plot(1240, [0, 100, None, 15, 26], [1, 3, 7]))]:
             picture = vector(w, h, '#ffffff', drawing)
             assert (picture.get_width(), picture.get_height()) == (w, h)

@@ -1,17 +1,17 @@
 # desktop-terminal
 
-A terminal wallpaper for [Trinity GNU/Linux](https://github.com/freecomputation/trinity) on MATE and X11. Bash opens with the wallpaper. Programs and panels stay above the terminal. Three independent shells share a single keyboard. Two can be visible together.
+A keyboard-driven workspace for [Trinity GNU/Linux](https://github.com/freecomputation/trinity) on MATE and X11. Bash opens with the wallpaper. Programs and panels stay above the terminal. Three independent shells share a single keyboard. Two can be visible together.
 
 ## Run the preview
 
-Use an ordinary desktop account. The preview uses Python 3, Bash, GTK 3 and VTE. On Trisquel the introspection packages are `python3-gi`, `gir1.2-gtk-3.0` and `gir1.2-vte-2.91`. The small line drawings use the system SVG loader.
+Use an ordinary desktop account. The preview uses Python 3, Bash, GTK 3 and VTE. On Trisquel the introspection packages are `python3-gi`, `gir1.2-gtk-3.0` and `gir1.2-vte-2.91`. The [landscape](terminal_core/landscape.py) and the instruments use the system SVG loader. The scene is constructed locally when the size or palette changes.
 
 ```sh
 ./desktop-terminal --check
 ./desktop-terminal --preview blue
 ```
 
-The preview is a separate foreground workspace. It starts a real Bash shell. Type `exit` in each open shell to close it. It leaves MATE preferences and any running wallpaper alone.
+The preview opens on the night ridge with a real shell to the left of the observatory. It is a separate foreground workspace. Type `exit` in each open shell to close it. It leaves MATE preferences and any running wallpaper alone.
 
 Run `./desktop-terminal` for the wallpaper itself. Choose graphite with `--theme black`, paper with `--theme white` or navy with `--theme blue`. Running the command again with a theme changes the existing wallpaper. The palette lasts for this process.
 
@@ -23,9 +23,11 @@ Hold **Ctrl+Shift** with a key below while the desktop has focus. Ordinary Ctrl+
 
 | Key | Action |
 | --- | --- |
+| P | Find an application or action in the side area. Arrow keys select, Enter runs and Escape goes back. |
+| G | Toggle the freecomputation instrument, foreground job state and activity trace. |
 | 1, 2, 3 | Connect to a shell. Start it if needed. |
 | Enter | Branch into a free shell at the working directory of the current Bash process. Existing jobs keep running. |
-| I | Toggle a plain terminal with the instruments, ruler and timeline out of the way. |
+| I | Toggle a full-width plain terminal. |
 | Tab | Jump to a shell marked `!` for unseen display changes. |
 | S | Split the workspace or return to one pane. The other shell keeps running. |
 | F | Find literal text in the selected terminal. Enter searches backward, Shift+Enter forward and Escape returns to Bash. |
@@ -36,7 +38,7 @@ Hold **Ctrl+Shift** with a key below while the desktop has focus. Ordinary Ctrl+
 | M | Keep output visible while another application has focus. Toggle again for privacy. |
 | ? | Show the key reference. |
 
-The short stroke identifies the input pane. Click the other pane to direct typing there. The ruler marks eight-column intervals, with a long mark at 80. Narrow displays stack panes vertically. `>` marks the selected shell and `+` marks another open shell. Selecting a third shell replaces the current pane and keeps its original session running.
+Choose **Files here** from the launcher to open the active shell's directory using the local file manager. The search accepts installed app names and fixed actions. No search term is sent to Bash. Splitting or enlarging the type gives the terminal more width. The split ruler marks eight-column intervals and the active pane. Click the other pane to direct typing there. Narrow displays stack panes vertically. `>` marks the selected shell and `+` marks another open shell. Selecting a third shell replaces the current pane and keeps its original session running.
 
 Losing focus [disables input](https://gnome.pages.gitlab.gnome.org/vte/gtk3/method.Terminal.set_input_enabled.html) and covers output by default. Click again to reconnect. Lock the desktop when leaving the computer. Use `exit` in each shell to end it. After all shells exit, the wallpaper remains. To return to Caja, use Ctrl+Shift+Q on the empty desktop or run `./desktop-terminal --stop` from another terminal. Both refuse to interrupt a shell.
 
@@ -46,7 +48,9 @@ In a Trinity installation the `desk` shell function connects to the panel hub. T
 
 ## Read the desktop
 
-The header shows the running kernel and architecture. At desktop sizes the [freecomputation mark](https://github.com/freecomputation/freecomputation.org/blob/main/mark.svg) is a live gauge. Read CPU around the blue circle, memory on the mint ellipse and battery charge on the amber ellipse. An unavailable reading has no marker. Click a numbered row to select a terminal. A foreground process group other than the shell appears as `job`. Compact screens keep the numeric readings in the header. The timeline aligns 60 aggregate CPU readings with the three terminals. Each two-second interval holds one bit per terminal for display changes. Commands, output, titles and keystrokes are never sampled by the timeline. Missing samples leave gaps. Readings come from local [kernel counters](https://docs.kernel.org/filesystems/proc.html) and battery capacity. Sampling pauses when the display reports the surface fully obscured.
+At MATE login the workspace offers three live numbers to the panel's XEmbed notification area. A filled number selects the current shell, an underline marks another open shell and a warm marker signals unseen output. A dim number starts a new shell. When Wnck is present, selecting a number also reveals the desktop. Shell tabs and shortcuts work independently of the tray.
+
+The header shows the running kernel and architecture. With Ctrl+Shift+G on a single wide pane the [freecomputation mark](https://github.com/freecomputation/freecomputation.org/blob/main/mark.svg) is a live gauge. Read CPU around the blue circle, memory on the mint ellipse and battery charge on the amber ellipse. An unavailable reading has no marker. Click a numbered row to select a terminal. A foreground process group other than the shell appears as `job`. The footer carries the numeric readings when there is room. The optional timeline aligns 60 aggregate CPU readings with the three terminals. Each two-second interval holds one bit per terminal for display changes. Commands, output, titles and keystrokes are never sampled by the timeline. Missing samples leave gaps. Readings come from local [kernel counters](https://docs.kernel.org/filesystems/proc.html) and battery capacity. Sampling pauses when the display reports the surface fully obscured.
 
 There is no command recorder, remote service or global keyboard grab. Each VTE retains up to 3,000 scrollback lines. Use Trinity’s [system-console](https://github.com/freecomputation/trinity/blob/main/docs/system-console.md) for simulation and detailed inspection.
 

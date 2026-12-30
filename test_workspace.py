@@ -1,6 +1,7 @@
 """Offline regression tests. No display, command execution or actual readings."""
 
 import unittest
+from shell_workspace import launcher_items, panel_states
 from shell_workspace import Activity, SAMPLES, SLOTS, Readings, Sessions, battery_percent, desktop_theme
 from shell_workspace import busy_percent, cpu_ticks, memory_mib, tick_marks
 
@@ -14,6 +15,37 @@ def shell():
 
 
 class SessionTests(unittest.TestCase):
+    def test_launcher_blocks_pty_input_and_cancels_on_loss_of_focus(self):
+        state = shell()
+        state.launching = True
+        self.assertFalse(state.accepts(0))
+        self.assertFalse(state.branch())
+        state.focus(False)
+        self.assertFalse(state.launching)
+        state.focus(True)
+        self.assertFalse(state.accepts(0))
+        state.enter(0)
+        self.assertTrue(state.accepts(0))
+
+    def test_launcher_prefers_prefixes_and_searches_literal_terms(self):
+        actions = [('open', 'Open files'), ('split', 'Split terminal')]
+        apps = [('one.desktop', 'Files'), ('two.desktop', 'MATE Terminal')]
+        self.assertEqual(launcher_items('files', actions, apps, 1),
+                         [(1, 'one.desktop', 'Files')])
+        self.assertEqual(launcher_items('term mate', actions, apps, 4),
+                         [(1, 'two.desktop', 'MATE Terminal')])
+        self.assertFalse(launcher_items('$(command)', actions, apps, 5))
+        self.assertEqual(len(launcher_items('', actions, apps, 2)), 2)
+
+    def test_panel_only_observes_free_selected_open_and_unseen(self):
+        state = shell()
+        self.assertEqual(panel_states(state, 0), ('selected', 'free', 'free'))
+        state.enter(1)
+        self.assertEqual(panel_states(state, 0), ('open', 'selected', 'free'))
+        self.assertEqual(panel_states(state, 1), ('unseen', 'selected', 'free'))
+        state.ended(0)
+        self.assertEqual(panel_states(state, 1), ('free', 'selected', 'free'))
+
     def test_login_prepares_one_pty_and_waits_for_focus(self):
         state = Sessions()
         self.assertTrue(state.engage(0))
