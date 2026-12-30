@@ -1,45 +1,51 @@
 # desktop-terminal
 
-A Bash workspace in the desktop area of [Trinity GNU/Linux](https://github.com/freecomputation/trinity). Applications sit above it. The MATE panels remain available. The window uses the primary monitor’s work area and asks the window manager to [keep it below other windows](https://docs.gtk.org/gtk3/method.Window.set_keep_below.html).
+A terminal wallpaper for [Trinity GNU/Linux](https://github.com/freecomputation/trinity) on MATE and X11. Click the open desktop once to work in Bash. Programs and panels stay above the terminal. Three independent shells share a single keyboard. Two can be visible together.
 
-**Development preview for MATE on X11.** This is a desktop-sized window. It can cover desktop icons while visible. Hide it to use the underlying Caja desktop. It leaves the wallpaper, panels and keyboard settings intact.
+## Run the preview
 
-## Start
-
-Run from an ordinary MATE account. The runtime needs Bash, Python 3, PyGObject, GTK 3 and VTE 2.91. On Trisquel the introspection packages are `python3-gi`, `gir1.2-gtk-3.0` and `gir1.2-vte-2.91`.
+Use an ordinary desktop account. The preview uses Python 3, Bash, GTK 3 and VTE. On Trisquel the introspection packages are `python3-gi`, `gir1.2-gtk-3.0` and `gir1.2-vte-2.91`. The small line drawings use the system SVG loader.
 
 ```sh
-make check
 ./desktop-terminal --check
 ./desktop-terminal
 ```
 
-Choose **Start Bash** to launch `/bin/bash -i` in your home directory. Each workspace creates a real [VTE terminal and pseudoterminal](https://gnome.pages.gitlab.gnome.org/vte/gtk3/method.Terminal.spawn_async.html) on demand. Your usual Bash startup files, history settings, programs and permissions apply. There is no shell at login and no service to enable.
+White on black is the default. Use `./desktop-terminal --theme white` for black on white or `./desktop-terminal --theme blue` for white on blue. Running the command again changes the existing wallpaper. The palette lasts for this process.
 
-## Work without losing the prompt
+The [desktop window](https://docs.gtk.org/gdk3/enum.WindowTypeHint.html) follows the primary monitor’s work area across MATE workspaces. It can cover Caja icons. It leaves the saved background, login programs, panels and shortcuts alone. No shell starts on focus or at login. A click on the empty surface starts `/bin/bash -i` in your home directory. Your normal startup files, permissions and history settings apply. Commands can change real files.
 
-| Control | Effect |
+## Work at the keyboard
+
+Hold **Ctrl+Shift** with a key below while the desktop has focus. Ordinary Ctrl+C still interrupts programs.
+
+| Key | Action |
 | --- | --- |
-| **01**, **02**, **03** or Ctrl+Shift+1 through 3 | Select a workspace. Resume explicitly or start a new shell. |
-| Ctrl+Shift+Space | Cover or resume the selected workspace. |
-| Ctrl+Shift+C | Copy selected text. Ctrl+C still reaches the running program. |
-| **Rehearse** | Follow a synthetic change one instruction or block at a time, beside Bash. |
-| **Hide** or Ctrl+Shift+H | Return to the desktop. Run `desktop-terminal` again to reveal the same workspaces. |
-| `exit` | End the current Bash session. **Close** asks before closing open sessions. |
+| 1, 2, 3 | Connect to a shell. Start it if needed. |
+| S | Split the workspace or return to one pane. The other shell keeps running. |
+| F | Find literal text in the selected terminal. Enter searches backward, Shift+Enter forward and Escape returns to Bash. |
+| C, V | Copy the selection or paste through VTE. |
+| +, −, 0 | Enlarge, reduce or reset the type. |
+| T | Cycle through black, white and blue. |
+| Space | Cover output or reconnect to the selected shell. |
+| M | Keep output visible while another application has focus. Toggle again for privacy. |
+| ? | Show the key reference. |
 
-These shortcuts belong to the window. To reach it from another application, a MATE keyboard shortcut can launch the installed `/usr/bin/desktop-terminal`. The program installs no global keyboard grab.
+The short white or black stroke identifies the input pane. Click the other pane to direct typing there. The ruler marks eight-column intervals, with a long mark at 80. Narrow displays stack panes vertically. `>` marks the selected shell and `+` marks another open shell. Selecting a third shell replaces the current pane and keeps its original session running.
 
-Only one shell can receive input. Losing window focus [disables input](https://gnome.pages.gitlab.gnome.org/vte/gtk3/method.Terminal.set_input_enabled.html) and covers output by default. **Show output when inactive** is useful for a build log on a private screen. Covering a shell leaves its jobs, history and scrollback in place. Lock the desktop when leaving the computer. Closing a shell can interrupt work.
+Losing focus [disables input](https://gnome.pages.gitlab.gnome.org/vte/gtk3/method.Terminal.set_input_enabled.html) and covers output by default. Click again to reconnect. Lock the desktop when leaving the computer. Use `exit` in each shell to end it. After all shells exit, the wallpaper remains. To return to Caja, use Ctrl+Shift+Q on the empty desktop or run `./desktop-terminal --stop` from another terminal. Both refuse to interrupt a shell.
 
-## Try a change in the side panel
+## Read the desktop
 
-With the matching Trinity `system-console` installed, choose **Rehearse** and select **kernel-trial**. Step to the first trial operation and disconnect the security wire. Compare the original and edited outcomes, then restore the wire. The panel requests only a fixed, offline simulation. It never reads terminal contents or types a command into Bash. Standalone installations can use Bash without the simulator.
+The header shows the running kernel, architecture, CPU use, estimated used and total memory, and battery charge when available. The idle trace keeps 60 aggregate CPU readings at two-second intervals. Missing samples leave gaps. Readings come from local [kernel counters](https://docs.kernel.org/filesystems/proc.html) and battery capacity. Sampling pauses when the display reports the surface fully obscured. The center drawing follows the [freecomputation mark](https://github.com/freecomputation/freecomputation.org/blob/main/mark.svg).
 
-## Test and recover
+There is no command recorder, remote service or global keyboard grab. Each VTE retains up to 3,000 scrollback lines. Use Trinity’s [system-console](https://github.com/freecomputation/trinity/blob/main/docs/system-console.md) for simulation and detailed inspection.
 
-`make check` exercises the focus model and input validation offline. Run `make check-ui` in a disposable graphical session to exercise GTK and VTE without opening a shell. In a guest, start two shells, run a command, switch focus, cover and resume, hide and return, then check the panel and monitor boundaries. Confirm that inactive shells receive no input. Close or exit to restore the underlying desktop.
+## Test
 
-The [license](LICENSE) is GNU AGPL v3. No shell transcript, account configuration or machine state belongs in this repository.
+Run `make check` for the offline suite. In a disposable MATE session, `make check-ui` constructs the native widgets and tests the palettes and drawings without opening a shell. Check single-click activation, split and switch, search, focus loss, exit, the three palettes, Show Desktop and monitor resizing with the actual window manager.
+
+The [license](LICENSE) is GNU AGPL v3. Keep transcripts, private settings and machine reports out of the repository.
 
 ## Trinity projects
 

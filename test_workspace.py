@@ -1,118 +1,184 @@
-"""No window, subprocess or shell is required for the state tests."""
+"""Offline regression tests. No display, command execution or actual readings."""
 
 import unittest
-from shell_workspace import CASES, MAX_STEPS, SLOTS, Sessions, Trace, request
+from shell_workspace import SAMPLES, SLOTS, Readings, Sessions, battery_percent
+from shell_workspace import busy_percent, cpu_ticks, memory_mib, tick_marks
 
 
-def trace():
-    steps = []
-    for index, block in enumerate(('grub-boot', 'grub-boot', 'system-kernel', 'desktop-session')):
-        steps.append({'index': index, 'block': block, 'operation': 'Observe',
-                      'reason': '', 'choice': {'optional_work': 'hold', 'reasons': ['startup']}})
-    return {'case': 'conversion', 'simulation': True, 'steps': steps, 'outcome': 'verified'}
+def shell():
+    state = Sessions()
+    state.focus(True)
+    state.enter(0)
+    state.started(0)
+    return state
 
 
 class SessionTests(unittest.TestCase):
-    def test_focus_is_not_consent(self):
+    def test_focus_alone_never_starts_or_reconnects(self):
         state = Sessions()
         self.assertFalse(state.enter())
+        self.assertTrue(state.idle())
         state.focus(True)
         self.assertFalse(state.accepts(0))
         self.assertTrue(state.enter())
-        self.assertFalse(state.accepts(0))
         self.assertFalse(state.enter())
-        state.started(0, True)
+        self.assertFalse(state.accepts(0))
+        state.started(0)
         self.assertTrue(state.accepts(0))
         state.focus(False)
+        self.assertFalse(state.exposed)
         state.focus(True)
         self.assertFalse(state.accepts(0))
         self.assertFalse(state.enter())
         self.assertTrue(state.accepts(0))
+
+    def test_monitor_is_read_only_and_cover_wins(self):
+        state = shell()
+        state.monitor = True
+        state.focus(False)
+        self.assertTrue(state.exposed)
+        self.assertFalse(state.accepts(0))
+        self.assertFalse(state.enter(1))
+        self.assertEqual(state.current, 0)
+        state.park()
+        state.focus(True)
+        self.assertFalse(state.exposed)
+        state.ended(0)
+        self.assertFalse(state.monitor)
 
     def test_late_spawn_never_steals_input(self):
         state = Sessions()
         state.focus(True)
         state.enter()
-        state.choose(1)
-        state.enter()
-        state.started(1, True)
-        state.started(0, True)
+        state.enter(1)
+        state.started(1)
+        state.started(0)
         self.assertFalse(state.accepts(0))
         self.assertTrue(state.accepts(1))
         state.ended(0)
         self.assertTrue(state.accepts(1))
-
-    def test_hide_during_start_and_return(self):
-        state = Sessions()
-        state.focus(True)
-        state.enter()
-        state.show(False)
-        state.started(0, True)
-        self.assertFalse(state.enter())
-        self.assertFalse(state.accepts(0))
-        state.show(True)
-        state.focus(True)
-        self.assertFalse(state.accepts(0))
-        self.assertEqual(state.slots[0], 'running')
-        state.enter()
-        self.assertTrue(state.accepts(0))
 
     def test_failed_start_and_exit_allow_explicit_retry(self):
         state = Sessions()
         state.focus(True)
-        state.enter()
-        state.started(0, False)
-        self.assertFalse(state.accepts(0))
         self.assertTrue(state.enter())
         state.ended(0)
-        state.started(0, True)
-        self.assertEqual(state.slots[0], 'closed')
+        state.started(0)
+        self.assertTrue(state.idle())
+        self.assertFalse(state.accepts(0))
         self.assertTrue(state.enter())
+        state.focus(False)
+        state.started(0)
+        self.assertFalse(state.exposed)
+        self.assertFalse(state.accepts(0))
 
-    def test_three_shells_with_one_input_target(self):
+    def test_three_shells_one_input_target(self):
         state = Sessions()
         state.focus(True)
-        for index in range(SLOTS):
-            state.choose(index)
-            self.assertTrue(state.enter())
-            state.started(index, True)
-            self.assertEqual([i for i in range(SLOTS) if state.accepts(i)], [index])
+        for i in range(SLOTS):
+            self.assertTrue(state.enter(i))
+            state.started(i)
+            self.assertEqual([j for j in range(SLOTS) if state.accepts(j)], [i])
         state.park()
         self.assertFalse(any(state.accepts(i) for i in range(SLOTS)))
         self.assertEqual(state.slots, ['running'] * SLOTS)
         for bad in (-1, SLOTS, '1', False):
-            self.assertRaises(ValueError, state.choose, bad)
+            self.assertRaises(ValueError, state.enter, bad)
 
-    def test_only_fixed_simulation_requests(self):
-        for case in CASES:
-            self.assertEqual(request(case), ['/usr/bin/system-console', 'simulate', case, '--json'])
-            self.assertEqual(request(case, 0)[-4:], ['--wire', 'security-guardian', '--at', '1'])
-        for bad in ('anything', 'status', 'conversion --open', 'patches', 'release-monitor'):
-            self.assertRaises(ValueError, request, bad)
-        for bad in (-1, MAX_STEPS, 0.5, False):
-            self.assertRaises(ValueError, request, 'patch', bad)
+    def test_split_replaces_only_selected_pane(self):
+        state = shell()
+        self.assertTrue(state.split())
+        self.assertEqual(state.panes, [0, 1])
+        self.assertFalse(state.accepts(0))
+        state.started(1)
+        self.assertTrue(state.accepts(1))
+        state.enter(0)
+        self.assertEqual(state.panes, [0, 1])
+        self.assertTrue(state.enter(2))
+        state.started(2)
+        self.assertEqual(state.panes, [2, 1])
+        self.assertFalse(state.split())
+        self.assertEqual(state.panes, [2])
+        self.assertEqual(state.slots, ['running'] * SLOTS)
 
-    def test_trace_moves_by_block(self):
-        view = Trace(trace(), 'conversion')
-        view.next_block()
-        self.assertEqual(view.index, 2)
-        view.next_block()
-        self.assertEqual(view.index, 3)
-        view.move(100)
-        self.assertEqual(view.index, 3)
-        view.move(-1)
-        self.assertEqual(view.index, 0)
+    def test_split_reuses_a_running_shell(self):
+        state = shell()
+        state.enter(2)
+        state.started(2)
+        state.enter(0)
+        self.assertFalse(state.split())
+        self.assertEqual(state.panes, [0, 2])
+        self.assertTrue(state.accepts(2))
+        state.ended(0)
+        self.assertEqual(state.panes, [2])
+        self.assertTrue(state.accepts(2))
 
-    def test_rejects_live_inconsistent_and_oversized_reports(self):
-        for component in (None, {}, dict(trace(), simulation=False),
-                          dict(trace(), case='patch'), dict(trace(), steps=[]),
-                          dict(trace(), steps=[{}] * (MAX_STEPS + 1))):
-            self.assertRaises(ValueError, Trace, component, 'conversion')
-        for field, value in (('index', 5), ('block', 'bad\x1b'), ('operation', 'x' * 300),
-                             ('choice', {'optional_work': 'allow', 'reasons': 'wrong'})):
-            report = trace()
-            report['steps'][0][field] = value
-            self.assertRaises(ValueError, Trace, report, 'conversion')
+    def test_split_exit_never_redirects_typing(self):
+        state = shell()
+        state.split()
+        state.started(1)
+        state.ended(1)
+        self.assertEqual(state.panes, [0])
+        self.assertFalse(state.accepts(0))
+        self.assertFalse(state.exposed)
+        state.enter()
+        self.assertTrue(state.accepts(0))
+
+    def test_find_disarms_vte_and_focus_loss_cancels_find(self):
+        state = shell()
+        state.finding = True
+        self.assertFalse(state.accepts(0))
+        self.assertFalse(state.split())
+        state.focus(False)
+        self.assertFalse(state.finding)
+        self.assertFalse(state.exposed)
+        state.focus(True)
+        self.assertFalse(state.accepts(0))
+
+    def test_guest_time_not_double_counted(self):
+        start = cpu_ticks('cpu 10 0 0 0 0 0 0 0 1 1')
+        end = cpu_ticks('cpu 45 5 10 40 10 0 0 0 15 5')
+        self.assertEqual(busy_percent(start, end), 50.0)
+        for bad in (None, start, (0,) * 8):
+            self.assertIsNone(busy_percent(start, bad))
+        for bad in ('', 'cpu0 0 0 1 2 3 4 5 6', 'cpu 1 2', 'cpu 1 2 3 -4 5 6 7 8'):
+            self.assertIsNone(cpu_ticks(bad))
+
+    def test_missing_evidence_is_not_a_zero(self):
+        readings = Readings()
+        readings.sample('', '', '')
+        self.assertEqual(readings.history, [None])
+        self.assertNotIn('bat', readings.summary())
+        self.assertIn('--', readings.summary())
+        self.assertEqual(battery_percent('0\n'), 0)
+        self.assertEqual(battery_percent('100'), 100)
+        for bad in ('-1', '101', '1.0', '50%', ''):
+            self.assertIsNone(battery_percent(bad))
+
+    def test_memory_uses_available_not_free(self):
+        info = 'MemTotal: 8192 kB\nMemFree: 123 kB\nMemAvailable: 3072 kB'
+        self.assertEqual(memory_mib(info), (5, 8))
+        for bad in ('', info.replace('kB', 'B'), info.replace('3072', '9999'),
+                    info + '\nMemTotal: 1000 kB'):
+            self.assertIsNone(memory_mib(bad))
+
+    def test_history_has_fixed_bound_and_honest_gaps(self):
+        readings = Readings()
+        for n in range(SAMPLES + 4):
+            readings.sample('cpu %d 0 0 0 0 0 0 0' % n, '', '55')
+        self.assertEqual(readings.history, [100.0] * SAMPLES)
+        self.assertIn('100.0%', readings.summary())
+        readings.sample('', '', '')
+        readings.sample('cpu 1 1 1 1 1 1 1 1', '', '')
+        self.assertEqual(readings.history[-2:], [None, None])
+
+    def test_ruler_uses_terminal_cells(self):
+        self.assertEqual(list(tick_marks(50, 0)), [])
+        self.assertEqual(list(tick_marks(80, 10)), [(0, 5)])
+        marks = list(tick_marks(721, 9))
+        self.assertEqual(marks[1], (72, 2))
+        self.assertEqual(marks[5], (360, 5))
+        self.assertEqual(marks[-1], (720, 8))
 
 
 if __name__ == '__main__':
